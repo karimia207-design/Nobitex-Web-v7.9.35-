@@ -243,7 +243,7 @@ for(const field of host.querySelectorAll('input:not([type=checkbox]),#ad-mode,#a
   worker?.terminate();localResult=null;el('work').textContent='';showStudy();
 };
 el('export').onclick=async()=>{
-  try{const payload={version:'7.9.35',exportedAt:Date.now(),mode:mode(),cfg,events,paper,journal,study,localResult,seen:[...seen],
+  try{const payload={version:'7.9.36',exportedAt:Date.now(),mode:mode(),cfg,events,paper,journal,study,localResult,seen:[...seen],
     coverage:universe&&{startedAt,requestErrors,statsTime,bookTime,total:universe.total,rejected:universe.rejected,list:universe.list},
     results:[...views.values()].map(({data,...v})=>({...v,state:state(v)}))};
     await save('nobitex-adaptive.json',new Blob([JSON.stringify(payload)],{type:'application/json'}));}catch(e){set(e.message);}

@@ -55,7 +55,7 @@ for (const file of ['web/index.html', 'web/mobile-index.html']) {
   if (!html.includes('id="headerAdvancedTools"') || !html.includes('تنظیمات و اعلان‌ها')) fail(`${file}: advanced header tools disclosure missing`);
   if (html.includes('id="mobMore"')) fail(`${file}: legacy mobile more button was not removed`);
   if (!html.includes('class="home-category-grid"') || !html.includes('@media(max-width:760px)')) fail(`${file}: responsive category grid is missing`);
-  if (!html.includes('نوبیتکس v7.9.35')) fail(`${file}: release title is not v7.9.35`);
+  if (!html.includes('نوبیتکس v7.9.36')) fail(`${file}: release title is not v7.9.36`);
   console.log(`${file}: 4 collapsed categories, key DOM IDs, header tools and responsive layout passed`);
 }
 console.log('Home category UI regression tests passed.');

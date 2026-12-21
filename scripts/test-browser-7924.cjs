@@ -69,7 +69,7 @@ window.exportReports=async()=>{
     const before=JSON.stringify(pullbackLab.report()), at=window.clock, oldCalls=calls.length;
     showDiagnostics();window.clock+=1000;
     try{const button=$('diagExport');await button.onclick({currentTarget:button});}finally{window.clock=at;$('diagClose').click();}
-    const diag=captured['nobitex-v7.9.35-diagnostics.json'];
+    const diag=captured['nobitex-v7.9.36-diagnostics.json'];
     const readOnly=before===JSON.stringify(pullbackLab.report())&&calls.length===oldCalls;
     await $('permitExport').onclick();
     const review=captured['nobitex-permissions-v30.json'];
@@ -102,7 +102,7 @@ window.finish=async()=>{window.clock+=600000;const get=fetchTimeframe;fetchTimef
   assert.equal(await p.evaluate(()=>checkLiveRows()),true,'live price, timestamp and reversal');
   const data=await p.evaluate(()=>stage());assert.deepEqual(data,{first:0,stable:true,out:{surveillance:[205,205],await:[4,4],technical:[3,3],ready:[1,1]},diag:{surveillance:[204,0],await:[4,0],technical:[3,1],ready:[1,1]},ledger:1,display:true});
   const reports=await p.evaluate(()=>exportReports());
-  assert.equal(reports.version,'7.9.35');assert.equal(reports.permissions,1);assert.equal(reports.same,true);assert.equal(reports.readOnly,true);assert.equal(reports.fresh,true);
+  assert.equal(reports.version,'7.9.36');assert.equal(reports.permissions,1);assert.equal(reports.same,true);assert.equal(reports.readOnly,true);assert.equal(reports.fresh,true);
   assert.equal(reports.lab.simulation,true);assert.equal(reports.lab.source,'Nobitex');assert.equal(Object.keys(reports.lab.byPattern).length,6);
   assert.ok(reports.lab.byCause&&reports.lab.byStrategy&&reports.lab.performance&&reports.lab.profiles);
   assert.equal(reports.periods.timeZone,'Asia/Tehran');

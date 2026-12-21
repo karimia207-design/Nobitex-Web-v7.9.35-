@@ -1,4 +1,4 @@
-const CACHE='nobitex-v7935-shell-v1';
+const CACHE='nobitex-v7936-shell-v1';
 const SHELL=['./','./index.html','./mobile-index.html','./mobile.css','./vazirmatn-arabic.woff2','./vazirmatn-latin.woff2','./manifest.webmanifest','./icon.svg','./native-bridge.js','./vendor-lightweight-charts.js','./trading-session-core.js','./review.js','./adaptive.css','./adaptive.js','./adaptive-desk.js','./adaptive-research.js','./adaptive-worker.js','./adaptive-study.json','./pullback.js','./app.js','./pwa-register.js','./VERSION.txt'];
 const assets=new Set(SHELL.map(path=>new URL(path,self.registration.scope).pathname));
 self.addEventListener('install',event=>{

@@ -241,7 +241,9 @@ function ageBadge(updatedAt){
 }
 async function nativeMarketResponse(path,timeoutMs,signal){
   // Keep the same deadline and response parser as fetch. A stalled bridge is not proof of disconnection.
+  const started36=Date.now();
   const deadline=new Promise((_,reject)=>signal.addEventListener('abort',()=>{
+    monitorHealth.lastMarketAbort={at:Date.now(),elapsedMs:Date.now()-started36,limitMs:timeoutMs};
     monitorHealth.bridgeTimeouts++;
     reject(Object.assign(new ApiError('مهلت پاسخ پل اندروید تمام شد',0,0),{kind:'bridge',limitMs:timeoutMs}));
   },{once:true}));
@@ -839,6 +841,12 @@ async function loadTimeframe(coin,tfKey,priority=0,force=false,cacheOnly=false){
         validation=fresh.validation||validation;const merged=new Map((full?[]:raw).map(c=>[c.t,c]));
         for(const c of fresh)if(c.t+ms<=Date.now())merged.set(c.t,c);
         raw=[...merged.values()].sort((a,b)=>a.t-b.t).slice(-600);networkError=null;
+        if(['5m','15m'].includes(tfKey)&&raw.length){
+          const at=Date.now(),expected=latestClosedCandleStart(tfKey,at,raw),close=expected+TIMEFRAMES[tfKey].seconds*1000;
+          const log=queue35.candles;
+          log.push({symbol,tfKey,close,receivedAfterCloseMs:at-close,current:raw.at(-1).t===expected});
+          if(log.length>500)log.shift();
+        }
         rec={key,sym:symbol,tf:tfKey,candles:raw,fetchedAt:Date.now(),validation,networkError:null,retryAt:0};await dbPut('candles',rec);meta={fetchedAt:rec.fetchedAt,retryAt:0};
       }
     }catch(e){
@@ -1202,7 +1210,7 @@ const diagnosticMemory=new Map();
 const DIAGNOSTIC_LIMIT=1200;
 function beginDiagnosticRun(){
   diagnosticRunId='scan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
-  const row={key:diagnosticRunId,runId:diagnosticRunId,at:Date.now(),appVersion:'7.9.35',universeSize:allCoins.length,source:'local'};
+  const row={key:diagnosticRunId,runId:diagnosticRunId,at:Date.now(),appVersion:'7.9.36',universeSize:allCoins.length,source:'local'};
   dbPut('scan_runs',row).catch(error=>eventLog('ثبت تاریخچه اجرای اسکن ناموفق بود: '+String(error?.message||error).slice(0,120),'info'));
   return diagnosticRunId;
 }
@@ -1262,7 +1270,7 @@ function recordDiagnosticSnapshot(coin,record){
     const hardBlockers=events.filter(x=>x.hard&&(!x.known||!x.passed)).map(x=>x.gateId);
     const dataStatus=valid1h&&valid4h?'valid':(!tfMap['1h']||!tfMap['4h'])?'not_loaded':([q1,q4].some(x=>x.status==='network_error'||x.status==='stale')?'fetch_or_stale_error':'quality_rejected');
     const rrStatus=!r?'risk_calculation_unavailable':Number.isFinite(r.rrNet)?(r.rrNet>=prefs.minRR?'valid':'below_minimum'):'no_valid_target';
-    const row={key:runId+'|'+coin.nobitexSymbol+'|'+(record?.snapshotId||'legacy'),runId,symbol:coin.nobitexSymbol,base:coin.symbol,at:Date.now(),appVersion:'7.9.35',snapshotId:record?.snapshotId||null,snapshotMeta:record?.snapshotMeta||null,
+    const row={key:runId+'|'+coin.nobitexSymbol+'|'+(record?.snapshotId||'legacy'),runId,symbol:coin.nobitexSymbol,base:coin.symbol,at:Date.now(),appVersion:'7.9.36',snapshotId:record?.snapshotId||null,snapshotMeta:record?.snapshotMeta||null,
       quoteAt:coin.quoteAt||0,quoteAgeMs:coin.quoteAt?Math.max(0,Date.now()-coin.quoteAt):null,
       monitorPrice:coin.bestAsk>0?coin.bestAsk:coin.price,monitorBid:coin.bestBid||null,monitorAsk:coin.bestAsk||null,
       monitorSpread:r?.spread??null,monitorVolume24h:coin.volume??null,monitorSupportDistancePct:monitorPulseMap.get(coin.id)?.snap?.supportDistancePct??null,monitorResistanceRoomPct:monitorPulseMap.get(coin.id)?.snap?.resistanceRoomPct??null,monitorObservedAt:monitorPulseMap.get(coin.id)?.snap?.at??null,marketQuoteObservedAt:Date.now(),
@@ -1414,8 +1422,8 @@ function showDiagnostics(){
       exportFilters.periods.permissions=window.NobitexReview.timeRange(exportFilters.permissions?.rows||[]);
       exportFilters.periods.session=isNativeAndroid()?filters.periods.session:{...webSession,state:analysisPaused?'stopped':'running'};
       exportFilters.alertsEnabled=notif.enabled;
-      const payload={health32:health32(at),format:'nobitex-v7-diagnostics',version:35,queue35:{...queue35,ageMs:Date.now()-queue35.since},appVersion:'7.9.35',audit33:{history:care33.history,progress:care33.progress,errors:care33.errors,lastError:care33.lastError,native:care33.nativeInfo,observations:care33.done,wsBytes:care33.bytes},pullback:pullbackLab?.report(),filters:exportFilters,androidMonitor:isNativeAndroid()?{...monitorHealth,entryChannel,enabled:backgroundMonitorEnabled,paused:analysisPaused,hidden:document.hidden}:null,exportedAt:new Date(at).toISOString(),frameAlerts:[...frameErrors.values()],frameIncidents:frameIncidents.slice(),sourceSamples:Object.fromEntries(sourceSamples),candlePace:{...candlePace},traffic:trafficSummary(),cooldownUntil:netCooldown,items:exportItems};
-      await downloadBlob('nobitex-v7.9.35-diagnostics.json',new Blob([JSON.stringify(payload)],{type:'application/json'}));
+      const payload={health32:health32(at),format:'nobitex-v7-diagnostics',version:36,queue35:{...queue35,ageMs:Date.now()-queue35.since},appVersion:'7.9.36',audit33:{history:care33.history,progress:care33.progress,errors:care33.errors,lastError:care33.lastError,native:care33.nativeInfo,observations:care33.done,wsBytes:care33.bytes},pullback:pullbackLab?.report(),filters:exportFilters,androidMonitor:isNativeAndroid()?{...monitorHealth,entryChannel,enabled:backgroundMonitorEnabled,paused:analysisPaused,hidden:document.hidden}:null,exportedAt:new Date(at).toISOString(),frameAlerts:[...frameErrors.values()],frameIncidents:frameIncidents.slice(),sourceSamples:Object.fromEntries(sourceSamples),candlePace:{...candlePace},traffic:trafficSummary(),cooldownUntil:netCooldown,items:exportItems};
+      await downloadBlob('nobitex-v7.9.36-diagnostics.json',new Blob([JSON.stringify(payload)],{type:'application/json'}));
     }catch{await uiAlert('ساخت گزارش ناموفق بود.');}finally{button.disabled=false;button.textContent=caption;}
   };
   d.addEventListener('close',()=>d.remove());d.showModal();
@@ -1658,13 +1666,18 @@ function sample33(c,op,now){
 function coverage33(now){
   const h=care33.history,prev=h.at(-1);
   if(prev&&now-prev.at<30000)return prev;
-  let both=0,grace=0,usable=0;
+  let both=0,grace=0,usable=0,base=0,selected=0,selectedFresh=0,near=0,nearFresh=0;
   for(const c of allCoins){const f=analysisCache.get(c.id)?.tfMap;
     const pair=delay=>['5m','15m'].every(k=>{const b=f?.[k]?.candles,t=b?.at(-1)?.t;return t&&f[k].ready&&!f[k].validation?.invalid&&!f[k].validation?.duplicates&&t>=latestClosedCandleStart(k,now-delay,b)&&t<=latestClosedCandleStart(k,now,b)&&!f[k].networkError;});
-    if(pair(0))both++;if(pair(45000)){grace++;if(currentBaseFrames(analysisCache.get(c.id),now)&&c.quoteAt<=now&&now-c.quoteAt<90000)usable++;}
+    const op=opportunityState.get(c.id),fresh=pair(0);
+    const baseOK=currentBaseFrames(analysisCache.get(c.id),now);
+    if(baseOK)base++;
+    if(op?.surveillanceEligible){selected++;if(fresh)selectedFresh++;}
+    if(urgent36(op)||op?.pipelineStage==='near-entry'){near++;if(fresh)nearFresh++;}
+    if(fresh)both++;if(pair(45000)){grace++;if(baseOK&&c.quoteAt<=now&&now-c.quoteAt<90000)usable++;}
   }
   const total=allCoins.length,state=!scannerActive()?'متوقف':!navigator.onLine?'قطع شبکه':!marketHealthy?'بازیابی':!usable?'مختل':usable<total*.9?'ضعیف':'سالم';
-  const item={at:now,both,grace,usable,total,state};h.push(item);if(h.length>1440)h.shift();return item;
+  const item={at:now,both,grace,usable,total,state,base,selected,selectedFresh,near,nearFresh};h.push(item);if(h.length>1440)h.shift();return item;
 }
 function jobs33(){
   const jobs=[];
@@ -1679,10 +1692,11 @@ function tier32(op){
   if(op?.strategyCandidate&&!op.formingOnly)return 2;
   return op?.surveillanceEligible?3:4;
 }
+function urgent36(op){return !!(op?.technicalTriggerReady||op?.triggerCandidateReady||op?.pipelineStage==='await-quote'||(op?.executionEligible&&op.state==='wait'));}
 function rank32(list,now){
   // Bounded priority credit: after 2 minutes an older waiting job wins even against P0.
   for(const x of list){
-    x.tier=tier32(x.op);
+    x.tier=urgent36(x.op)?0:tier32(x.op);
     const oldest=Math.min(...['5m','15m'].map(k=>x.op.analysis?.tfMap?.[k]?.candles?.at(-1)?.t||0));
     x.order=(x.lastMonitorAt||x.waitSince||now-180000)-(4-x.tier)*25000-Math.min(20000,Math.max(0,now-oldest)/120);
   }
@@ -1726,7 +1740,7 @@ function healthRows32(){
 function healthText32(){
   const h=health32(),g=h.gaps.reduce((a,b)=>a+b.ms,0),scored=h.outcomes.filter(o=>o.change!==null);
   const x=coverage33(Date.now());
-  return `صف شبکه: ${queue35.phase} (${Math.floor((Date.now()-queue35.since)/1000)} ثانیه) • بازیابی: ${queue35.timeouts} • سلامت پایش • ${x.state} • هم‌زمان ۵ و ۱۵ دقیقه: ${x.both}/${x.total}؛ با مهلت انتشار ۴۵ ثانیه: ${x.grace} • همراه پایه و مظنه معتبر: ${x.usable} • نمونه‌های ارزیابی آزمایشی: ${care33.done.length} • آخرین دریافت کندل معتبر: ${h.lastGood?new Date(h.lastGood).toLocaleTimeString('fa-IR'):'—'} • تازه / عقب / ناموجود: ${Object.entries(h.counts).map(([k,c])=>`${k}: ${c.fresh}/${c.behind}/${c.missing} (${allCoins.length?Math.round(100*c.fresh/allCoins.length)+'٪ تازه':'—'})`).join(' • ')} • صف P0 تا P4: ${h.tiers.join(' / ')} • فاصله‌های بیش از یک دقیقه بین تیک‌ها: ${h.gaps.length} (${Math.round(g/60000)} دقیقه، شامل تعلیق) • رشد مظنه پس از ۳۰ دقیقه انتظار: ${scored.filter(o=>o.change>0).length} از ${scored.length} نمونه معتبر این اجرا (نه سود معامله) • اختلاف ساعت تقریبی سرور (ثانیه): ${h.clockOffset==null?'نامشخص':Math.round(h.clockOffset/1000)}`;
+  return `صف شبکه: ${queue35.phase} (${Math.floor((Date.now()-queue35.since)/1000)} ثانیه) • بازیابی: ${queue35.timeouts} • سلامت پایش • پایه معتبر: ${x.base}/${x.total} • جفت ۵ و ۱۵ تازه در منتخب‌ها: ${x.selected?x.selectedFresh+'/'+x.selected:'—'} • نزدیک ورود و ماشه: ${x.near?x.nearFresh+'/'+x.near:'—'} • پوشش کل: ${x.state} • هم‌زمان ۵ و ۱۵ دقیقه: ${x.both}/${x.total}؛ با مهلت انتشار ۴۵ ثانیه: ${x.grace} • همراه پایه و مظنه معتبر: ${x.usable} • نمونه‌های ارزیابی آزمایشی: ${care33.done.length} • آخرین دریافت کندل معتبر: ${h.lastGood?new Date(h.lastGood).toLocaleTimeString('fa-IR'):'—'} • تازه / عقب / ناموجود: ${Object.entries(h.counts).map(([k,c])=>`${k}: ${c.fresh}/${c.behind}/${c.missing} (${allCoins.length?Math.round(100*c.fresh/allCoins.length)+'٪ تازه':'—'})`).join(' • ')} • صف P0 تا P4: ${h.tiers.join(' / ')} • فاصله‌های بیش از یک دقیقه بین تیک‌ها: ${h.gaps.length} (${Math.round(g/60000)} دقیقه، شامل تعلیق) • رشد مظنه پس از ۳۰ دقیقه انتظار: ${scored.filter(o=>o.change>0).length} از ${scored.length} نمونه معتبر این اجرا (نه سود معامله) • اختلاف ساعت تقریبی سرور (ثانیه): ${h.clockOffset==null?'نامشخص':Math.round(h.clockOffset/1000)}`;
 }
 function compareMonitorQueueCandidates(a,b){
   const age=(Number(a?.lastMonitorAt)||0)-(Number(b?.lastMonitorAt)||0);
@@ -1777,7 +1791,7 @@ async function ensureMonitorTriggerFrames(coin){
     const requested=[];
     for(const key of ['15m','5m']){
       if(!dueKeys.includes(key)||!scannerActive())continue;
-      const res=await fetchTimeframe(coin,key,TRIGGER_MONITOR_FETCH_PRIORITY,false);
+      const res=await fetchTimeframe(coin,key,urgent36(opportunityState.get(coin.id))?21:TRIGGER_MONITOR_FETCH_PRIORITY,false);
       const item=res.ready?analyzeTimeframe(res.candles,key,res.source):{ready:false,tf:key,trendScore:null,reversalScore:null,bearishReversalScore:null,dataQuality:res.quality?.quality??0,labels:[],candles:res.candles||[],candlesCount:(res.candles||[]).length};
       Object.assign(item,{source:res.source,pair:res.pair,stale:res.stale,networkError:res.networkError,error:res.error,validation:res.validation,fetchedAt:res.fetchedAt,dataQualityDetail:item.dataQualityDetail||res.quality||null});
       tfMap[key]=item;requested.push(key);
@@ -1865,7 +1879,7 @@ function pickTimeoutRetry(){
   const now=Date.now();
   if(now<nextPriorityRetry||now<netCooldown||navigator.onLine===false||!scannerActive())return null;
   for(const alarm of frameErrors.values()){
-    if(alarm.kind!=='timeout'||alarm.retries!==0||alarm.retryAt>now||alarm.priorityUsed)continue;
+    if(!['timeout','bridge'].includes(alarm.kind)||alarm.retries!==0||alarm.retryAt>now||alarm.priorityUsed)continue;
     const [symbol,k]=alarm.key.split('|');
     if(!MANDATORY_TFS.includes(k)||frameTasks.has(alarm.key))continue;
     const coin=coinBySym.get(symbol);
@@ -2394,7 +2408,7 @@ async function ensureOpportunityFrames(coin){
     const patch={};
     for(const key of ['15m','5m']){
       if(!scannerActive()||!frameDue(coin,key))continue;
-      const res=await fetchTimeframe(coin,key,STRICT_TRIGGER_FETCH_PRIORITY,false);
+      const res=await fetchTimeframe(coin,key,urgent36(opportunityState.get(coin.id))?21:STRICT_TRIGGER_FETCH_PRIORITY,false);
       const item=res.ready?analyzeTimeframe(res.candles,key,res.source):{ready:false,tf:key,trendScore:null,reversalScore:null,bearishReversalScore:null,dataQuality:res.quality?.quality??0,labels:[],candles:res.candles||[],candlesCount:(res.candles||[]).length};
       Object.assign(item,{source:res.source,pair:res.pair,stale:res.stale,networkError:res.networkError,error:res.error,validation:res.validation,fetchedAt:res.fetchedAt,dataQualityDetail:item.dataQualityDetail||res.quality||null});
       patch[key]=item;
@@ -3746,7 +3760,14 @@ function openDetailModal(coin){
   $('indicatorParityBtn').onclick=()=>checkMarketIndicators(coin,analysisCache.get(coin.id));
 
   try{$('decisionReport').innerHTML=buildDecisionReport(coin,analysis)}catch(e){$('decisionReport').innerHTML='<div class="dr-note">گزارش نهایی: '+escapeHTML(e.message)+'</div>';eventLog('گزارش نهایی '+coin.symbol+': '+e.message)}
-  gateInfo.innerHTML=renderAllOpportunityReasons(current,presentation);
+  const margin36=margins33(coin,current),now36=Date.now();
+  const candles36=['5m','15m'].map(k=>{
+    const f=analysis?.tfMap?.[k],b=f?.candles,t=b?.at(-1)?.t;
+    if(!t)return k+': ناموجود';
+    const ok=f.ready&&!f.networkError&&!f.validation?.invalid&&!f.validation?.duplicates;
+    return k+' • بسته‌شدن '+new Date(t+TIMEFRAMES[k].seconds*1000).toLocaleString('fa-IR')+' • '+(!ok?'نیازمند بررسی':t===latestClosedCandleStart(k,now36,b)?'تازه':'ناهم‌زمان');
+  });
+  gateInfo.innerHTML=`<div class="dr-note">${candles36.join('<br>')}<br>اسپرد: ${margin36.spread==null?'—':((prefs.maxSpread-margin36.spread)*100).toFixed(3)+'٪'} • سود به زیان خالص: ${margin36.rr==null?'—':(margin36.rr+Number(prefs.minRR)).toFixed(2)}<br>ماشه فنی: ${current?.technicalTriggerReady?'تأیید':'تأیید نشده'} • مجوز: ${presentation.allowed?'تأیید':'صادر نشده'}</div>`+renderAllOpportunityReasons(current,presentation);
 
   // ✅ کارت فیبوناچی
   const fibData = analysis?.tfMap?.['1h']?.metrics?.fib;
@@ -4466,7 +4487,7 @@ class ApiError extends Error{constructor(message,status=0,retryAfter=30,code=nul
 
 function eventLog(message,type='error'){eventHistory.unshift({at:Date.now(),message:String(message).slice(0,600),type});if(eventHistory.length>100)eventHistory.pop();if(type==='error'){lastAnalysisError=String(message);lastErrorKey=null;}}
 
-const queue35={phase:'آزاد',since:Date.now(),timeouts:0,last:null};
+const queue35={candles:[],samples:[],phase:'آزاد',since:Date.now(),timeouts:0,last:null};
 function stage35(phase){Object.assign(queue35,{phase,since:Date.now()});}
 async function bounded35(job,run){
   const ctrl=new AbortController();let timer;
@@ -4511,9 +4532,15 @@ async function drainRequests(){
             LS('nb4:lastRequest',String(startedAt));
             netTimes.push(startedAt);
             stage35('دریافت');let timer;
+            let failure=null;
             try{return await Promise.race([Promise.resolve().then(()=>job.run(ctrl.signal)),new Promise((_,reject)=>{
               timer=setTimeout(()=>{expire('request');ctrl.abort();reject(new ApiError('مهلت عملیات شبکه پایان یافت'));},Math.max(30000,candlePace.timeoutMs+5000,DIRECT_TIMEOUT_MS+5000));
-            })]);}finally{clearTimeout(timer);}
+            })]);}catch(e){failure=e?.kind||'error';throw e;}finally{
+              clearTimeout(timer);
+              const samples=queue35.samples;
+              samples.push({at:startedAt,service:job.service,priority:job.priority,waitSinceQueuedMs:startedAt-job.queuedAt,responseMs:Date.now()-startedAt,failure});
+              if(samples.length>200)samples.shift();
+            }
           };
           const value=await bounded35(job,run);
           if(value===SKIPPED_REQUEST){job.resolve(value);settled=true;break;}
@@ -4583,7 +4610,8 @@ function catchup32(bars,k,now,fetched){
   // One delayed reconciliation after a late publication, never poll an empty interval repeatedly.
   if(!bars.length||!['5m','15m','1h','4h'].includes(k))return false;
   const expected=latestClosedCandleStart(k,now,bars),close=expected+TIMEFRAMES[k].seconds*1000;
-  return bars.at(-1).t<expected&&fetched>=close&&fetched<close+60000&&now>=close+90000;
+  const short=k==='5m'||k==='15m';
+  return bars.at(-1).t<expected&&fetched>=close&&fetched<close+(short?30000:60000)&&now>=close+(short?45000:90000);
 }
 function frameDue(coin,k){
   const meta=frameMeta.get(coin.nobitexSymbol+'|'+k),a=analysisCache.get(coin.id)?.tfMap?.[k],now=Date.now(),retryAt=Math.max(Number(meta?.retryAt)||0,Number(a?.retryAt)||0);

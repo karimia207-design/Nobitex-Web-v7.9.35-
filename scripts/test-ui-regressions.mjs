@@ -40,7 +40,7 @@ for (const file of ['web/index.html', 'web/mobile-index.html']) {
 }
 
 const prepare = await read('scripts/prepare-android.mjs');
-if (!/versionCode\s+7935/.test(prepare) || !/versionName\s+"7\.9\.35"/.test(prepare)) {
+if (!/versionCode\s+7936/.test(prepare) || !/versionName\s+"7\.9\.36"/.test(prepare)) {
   fail('Android update versionCode/versionName is inconsistent');
 }
 console.log('UI regression checks passed: coin detail modal opens, timeframe details render, settings persist, and Android update version is monotonic.');

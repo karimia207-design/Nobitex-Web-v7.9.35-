@@ -6,7 +6,7 @@ const p={symbol:'ETHUSDT',start:10000,cost:20,risk:1};
 assert.match(E.riskGate(p,[{...p,symbol:'BTCUSDT',start:5000,end:Infinity}],1000),/همبستگی/);
 assert.match(E.riskGate(p,[{...p,symbol:'ETHIRT',start:5000,end:Infinity}],1000),/هم‌پوشان/);
 const src=fs.readFileSync('web/app.js','utf8');const c={TIMEFRAMES:{'5m':{seconds:300}},latestClosedCandleStart:()=>300000,compareMonitorQueueCandidates:()=>0};
-for(const name of ['margins33','sample33','coverage33','tier32','rank32','catchup32','observe32']){
+for(const name of ['margins33','sample33','coverage33','tier32','urgent36','rank32','catchup32','observe32']){
  const i=src.indexOf('function '+name+'(');assert.ok(i>=0);vm.runInNewContext(src.slice(i,src.indexOf('\n}',i)+2),c);
 }
 const a={lastMonitorAt:500000,op:{triggerCandidateReady:true}},b={lastMonitorAt:480000,op:{formingOnly:true,surveillanceEligible:true}};
@@ -25,8 +25,16 @@ assert.deepEqual(c.care33.done.map(r=>r.minutes),[15,30,60,240]);
 assert.ok(c.care33.done.every(r=>r.netPct<r.grossPct&&r.firstObserved==='target'&&!r.gap));
 c.sample33(q,wait,q.quoteAt);q.quoteAt+=1800000;c.sample33(q,wait,q.quoteAt);
 assert.equal(c.care33.done.at(-2).netPct,null);assert.equal(c.care33.done.at(-1).firstObserved,'unknown');
+assert.equal(c.urgent36({technicalTriggerReady:true}),true);
+assert.equal(c.urgent36({executionEligible:true,state:'wait'}),true);
+assert.equal(c.catchup32([{t:0}],'5m',644999,601000),false);
+assert.equal(c.catchup32([{t:0}],'5m',645000,601000),true);
+c.opportunityState=new Map([[1,{surveillanceEligible:true,technicalTriggerReady:true}]]);
 Object.assign(c,{marketHealthy:true,scannerActive:()=>true,navigator:{onLine:true},allCoins:[{id:1,quoteAt:600000}],analysisCache:new Map(),currentBaseFrames:()=>true,latestClosedCandleStart:(_,now)=>now<600000?100:200});
 assert.equal(c.coverage33(570000).usable,0);
+assert.equal(c.coverage33(570000).near,1);
+assert.equal(c.coverage33(570000).nearFresh,0);
+assert.equal(c.coverage33(570000).selected,1);
 const f={ready:true,candles:[{t:100}]};c.analysisCache.set(1,{tfMap:{'5m':f,'15m':f}});
 assert.equal(c.coverage33(600000).both,0);assert.equal(c.coverage33(600000).grace,1);assert.equal(c.coverage33(660000).grace,0);
-console.log('7.9.35: observation windows, gaps, fees, coverage, benchmark, risk, priority aging and catch-up passed');
+console.log('7.9.36: observation windows, gaps, fees, coverage, benchmark, risk, priority aging and catch-up passed');
