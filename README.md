@@ -1,6 +1,6 @@
-# Nobitex Scanner Android Repository · v7.9.35
+# Nobitex Scanner Android Repository · v7.9.36
 
-See [7.9.35 release notes](RELEASE-7935-FA.md) for current diagnostics, paper-only adaptive monitoring and limitations. Older audit results are historical.
+See [7.9.36 release notes](RELEASE-7936-FA.md) for current diagnostics, paper-only adaptive monitoring and limitations. Older audit results are historical.
 
 Android starts monitoring when the app opens. Hiding it or disabling alerts does not end the session. Use «خروج و توقف پایش» to end it. Reopening starts a new session. Force-stop, reboot, Doze and vendor background policies can interrupt scanning.
 
@@ -54,7 +54,7 @@ The supplied `منبع.rar` was unpacked: 11 PDFs were readable, while `7.pdf` w
 2. Keep `.github/workflows/build-android.yml` at this exact path.
 3. Open **Actions** → **Build Nobitex Android APK**.
 4. Run the workflow (or push to `main` / `master`).
-5. After a successful run, download `nobitex-v7.9.35-android-debug-apk` from the workflow Artifacts.
+5. After a successful run, download `nobitex-v7.9.36-android-debug-apk` from the workflow Artifacts.
 
 The repository contains source and a GitHub Actions workflow, not a prebuilt APK. The workflow builds a debug APK and does not require signing secrets.
 

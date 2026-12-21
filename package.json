@@ -1,8 +1,8 @@
 {
   "name": "nobitex-scanner-android",
-  "version": "7.9.35",
+  "version": "7.9.36",
   "private": true,
-  "description": "Capacitor Android wrapper for Adaptive Nobitex decision support v7.9.35",
+  "description": "Capacitor Android wrapper for Adaptive Nobitex decision support v7.9.36",
   "scripts": {
     "test": "npm run validate && node scripts/test-adaptive.cjs",
     "research": "node scripts/research.cjs",
